@@ -1,0 +1,6 @@
+{
+  "uuid": "screenshot-mark-test@local",
+  "name": "Screenshot Mark Integration Test",
+  "description": "Only for the isolated session created by scripts/test-shell.sh",
+  "shell-version": ["51"]
+}

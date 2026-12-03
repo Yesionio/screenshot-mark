@@ -1,0 +1,7 @@
+{
+  "uuid": "screenshot-mark@yesion",
+  "name": "Screenshot Mark",
+  "description": "为 GNOME 截图通知添加标注按钮，使用纯 GJS/GTK4 编辑器标注并保存截图。",
+  "shell-version": ["51"],
+  "url": "https://github.com/Yesionio/screenshot-mark"
+}
