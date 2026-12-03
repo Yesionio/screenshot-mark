@@ -1,0 +1,304 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR Screenshot Mark contributors
+# This file is distributed under the same license as the screenshot-mark package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: screenshot-mark\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-03 18:59+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: editor/document.js:8
+msgid ""
+"The image was modified or deleted by another application. Save as a new file "
+"or confirm overwriting the external changes."
+msgstr ""
+
+#: editor/document.js:19
+msgid "Could not read the image"
+msgstr ""
+
+#: editor/document.js:46
+msgid "Annotation does not exist"
+msgstr ""
+
+#: editor/document.js:112
+msgid "Save failed"
+msgstr ""
+
+#: editor/main.js:12 editor/main.js:77 editor/window.js:29
+msgid "Screenshot Mark"
+msgstr ""
+
+#: editor/main.js:14
+msgid "Usage: gjs -m editor/main.js [--smoke-test] IMAGE.png"
+msgstr ""
+
+#: editor/main.js:28
+#, javascript-format
+msgid "Unrecognized option: %s"
+msgstr ""
+
+#: editor/main.js:34
+msgid "Please select one PNG image."
+msgstr ""
+
+#: editor/main.js:53
+msgid "Please select a local PNG image."
+msgstr ""
+
+#: editor/main.js:75 editor/main.js:80
+msgid "Could Not Open Image"
+msgstr ""
+
+#: editor/main.js:81
+msgid "Close"
+msgstr ""
+
+#: editor/render.js:170
+#, javascript-format
+msgid "Unknown annotation tool: %s"
+msgstr ""
+
+#: editor/render.js:195
+msgid "Could not encode the PNG image"
+msgstr ""
+
+#: editor/window.js:12
+msgid "Rectangle"
+msgstr ""
+
+#: editor/window.js:13
+msgid "Ellipse"
+msgstr ""
+
+#: editor/window.js:14
+msgid "Pen"
+msgstr ""
+
+#: editor/window.js:15
+msgid "Mosaic"
+msgstr ""
+
+#: editor/window.js:16
+msgid "Line"
+msgstr ""
+
+#: editor/window.js:17
+msgid "Text"
+msgstr ""
+
+#: editor/window.js:120
+#, javascript-format
+msgid "%s (%s)"
+msgstr ""
+
+#: editor/window.js:143
+msgid "Close (Ctrl+W)"
+msgstr ""
+
+#: editor/window.js:182
+msgid "Undo (Ctrl+Z)"
+msgstr ""
+
+#: editor/window.js:183
+msgid "Redo (Ctrl+Shift+Z)"
+msgstr ""
+
+#: editor/window.js:185
+msgid "Zoom Out"
+msgstr ""
+
+#: editor/window.js:188
+msgid "Zoom In"
+msgstr ""
+
+#: editor/window.js:189
+msgid "Fit to Window"
+msgstr ""
+
+#: editor/window.js:191
+msgid "Save (Ctrl+S)"
+msgstr ""
+
+#: editor/window.js:192
+msgid "Save As (Ctrl+Shift+S)"
+msgstr ""
+
+#: editor/window.js:194
+msgid "Delete Screenshot (Move to Trash)"
+msgstr ""
+
+#: editor/window.js:298
+#, javascript-format
+msgid "%s Properties"
+msgstr ""
+
+#: editor/window.js:301
+msgid "Color"
+msgstr ""
+
+#: editor/window.js:304
+#, javascript-format
+msgid "%s Color"
+msgstr ""
+
+#: editor/window.js:316 editor/window.js:318
+msgid "Brush Size"
+msgstr ""
+
+#: editor/window.js:316
+msgid "Mosaic Block"
+msgstr ""
+
+#: editor/window.js:317
+msgid "Font Size"
+msgstr ""
+
+#: editor/window.js:318
+msgid "Line Width"
+msgstr ""
+
+#: editor/window.js:332
+msgid "Original image pixels; display size follows canvas zoom"
+msgstr ""
+
+#: editor/window.js:338 editor/window.js:340
+msgid "Arrow"
+msgstr ""
+
+#: editor/window.js:346
+msgid "Hold Shift to draw a circle"
+msgstr ""
+
+#: editor/window.js:346
+msgid "Hold Shift to draw a square"
+msgstr ""
+
+#: editor/window.js:360
+#, javascript-format
+msgid "%s — Screenshot Mark"
+msgstr ""
+
+#: editor/window.js:363
+msgid "Saved"
+msgstr ""
+
+#: editor/window.js:363
+msgid "Unsaved"
+msgstr ""
+
+#: editor/window.js:405
+msgid "Enter text"
+msgstr ""
+
+#: editor/window.js:408
+msgid "Annotation Text"
+msgstr ""
+
+#: editor/window.js:490
+msgid "Text exceeds the image; use a smaller font or less text"
+msgstr ""
+
+#: editor/window.js:491
+msgid "Enter to confirm · Esc to cancel; drag to move, double-click to edit"
+msgstr ""
+
+#: editor/window.js:504
+msgid "Could not save the image."
+msgstr ""
+
+#: editor/window.js:504
+msgid "Save Failed"
+msgstr ""
+
+#: editor/window.js:507
+msgid "OK"
+msgstr ""
+
+#: editor/window.js:517
+msgid "Could not move the screenshot to Trash."
+msgstr ""
+
+#: editor/window.js:517
+msgid "Delete Failed"
+msgstr ""
+
+#: editor/window.js:538
+msgid "Save As PNG"
+msgstr ""
+
+#: editor/window.js:540 editor/window.js:569 editor/window.js:602
+#: editor/window.js:630
+msgid "Cancel"
+msgstr ""
+
+#: editor/window.js:540 editor/window.js:632
+msgid "Save"
+msgstr ""
+
+#. Translators: %s is the original filename without its .png extension.
+#: editor/window.js:549
+#, javascript-format
+msgid "%s-annotated.png"
+msgstr ""
+
+#: editor/window.js:552
+msgid "PNG Images"
+msgstr ""
+
+#: editor/window.js:568
+msgid "Replace Existing Image?"
+msgstr ""
+
+#: editor/window.js:568
+#, javascript-format
+msgid "“%s” already exists."
+msgstr ""
+
+#: editor/window.js:570
+msgid "Replace"
+msgstr ""
+
+#: editor/window.js:600
+msgid "The Original File Was Modified by Another Application"
+msgstr ""
+
+#: editor/window.js:601
+msgid ""
+"Saving will overwrite the changes on disk. You can also cancel and choose "
+"“Save As”."
+msgstr ""
+
+#: editor/window.js:603
+msgid "Overwrite Anyway"
+msgstr ""
+
+#: editor/window.js:628
+msgid "Save Changes to the Image?"
+msgstr ""
+
+#: editor/window.js:628
+msgid "Unsaved annotations will be lost when you close the window."
+msgstr ""
+
+#: editor/window.js:631
+msgid "Discard Changes"
+msgstr ""
+
+#: extension.js:69
+msgid "Annotate"
+msgstr ""
+
+#: extension.js:93
+msgid "Could Not Open Screenshot Mark"
+msgstr ""

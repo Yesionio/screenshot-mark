@@ -26,7 +26,7 @@ export default class IntegrationTest extends Extension {
 
     async run(root) {
         const lines = [];
-        const extension = Main.extensionManager.lookup('screenshot-mark@yesion');
+        const extension = Main.extensionManager.lookup('screenshot-mark@Yesionio.github.com');
         assert(extension?.stateObj?._bridge, 'product extension not enabled');
         const instance = extension.stateObj;
         const wrapped = MessageTray.Source.prototype.addNotification;
@@ -41,6 +41,7 @@ export default class IntegrationTest extends Extension {
             const [notification, {action}] = entries.at(-1);
             assert(notification.actions.length === 2 && notification.actions.includes(action),
                 `${mode}: expected Show in Files and Annotate`);
+            assert(action.label === instance.gettext('Annotate'), `${mode}: action was not translated`);
             assert(paths.at(-1)?.startsWith(`${root}/pictures/`), 'screenshot escaped test directory');
             lines.push(`PASS ${mode} screenshot has both actions and a concrete file`);
             return {notification, action};
@@ -98,12 +99,12 @@ export default class IntegrationTest extends Extension {
         ui._showNotification('TEST recording ended');
         const recording = Main.messageTray.getSources().flatMap(s => s.notifications)
             .find(n => n.title === 'TEST recording ended');
-        assert(recording && !recording.actions.some(a => a.label === '标注'), 'recording matched screenshot');
+        assert(recording && !recording.actions.some(a => a.label === instance.gettext('Annotate')), 'recording matched screenshot');
         lines.push('PASS recording notification excluded');
         const remaining = [...instance._actions.entries()];
         assert(remaining.length, 'missing notifications for cleanup check');
         ui.disconnect(signal);
-        Main.extensionManager.disableExtension('screenshot-mark@yesion');
+        Main.extensionManager.disableExtension('screenshot-mark@Yesionio.github.com');
         for (let attempt = 0; instance._bridge && attempt < 20; attempt++)
             await delay(100);
         assert(instance._bridge === null, 'bridge survived disable');

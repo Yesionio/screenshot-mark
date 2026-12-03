@@ -1,0 +1,5 @@
+extension.js
+editor/main.js
+editor/window.js
+editor/document.js
+editor/render.js

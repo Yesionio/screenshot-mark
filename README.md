@@ -2,13 +2,13 @@
 
 纯 JavaScript/GJS 实现的 GNOME Shell 扩展。使用 GNOME 内置截图界面截图后，通知保留“在文件中显示”，增加“标注”按钮。点击按钮打开随扩展打包的 GTK4 编辑器，可覆盖保存或另存为 PNG。
 
-扩展入口运行在 Shell 中，编辑器由独立 `gjs -m` 进程运行。无需 Python、Node.js、npm 或第三方标注程序，也无需编译。
+扩展入口运行在 Shell 中，编辑器由独立 `gjs -m` 进程运行。无需 Python、Node.js、npm 或第三方标注程序，也无需编译 JavaScript；打包时自动编译 gettext 翻译和 GSettings 设置架构。
 
 ## 功能
 
 - 矩形框、圆形/椭圆框、画笔、马赛克、直线、文字；直线的“箭头”属性默认开启，关闭后绘制普通线段。
 - 无 HeaderBar 的图片窗口，初始尺寸跟随图片，超过屏幕时按比例缩小；图片占满内容区。
-- 顶部标题行显示文件名与未保存状态，右上角关闭；下方工具容器放置六个普通图标按钮，右侧独立属性容器随当前工具切换，直接调整颜色、线宽、笔刷大小、字号、箭头开关等；各工具独立保留设置。两个区域在窄窗口中分别支持横向滚动。
+- 顶部标题行显示文件名与未保存状态，右上角关闭；下方工具容器放置六个普通图标按钮，右侧独立属性容器随当前工具切换，直接调整颜色、线宽、笔刷大小、字号、箭头开关等；各工具独立保留设置，跨窗口及重启后自动恢复。两个区域在窄窗口中分别支持横向滚动。
 - 图片延伸到上下控件背后，以柔和的深色渐变衬托标题和底栏；顶部工具区与属性区采用独立的深灰圆角底板。底部提供撤销、重做、缩放、适应窗口、保存和另存为，工具常驻显示。
 - 按住 Shift 绘制正方形或正圆。
 - 设置颜色、线宽、字号和马赛克块大小。
@@ -23,10 +23,10 @@
 
 当前目标及验证环境：Fedora 45、GNOME Shell 51.1、GJS 1.90.1、GTK 4.24、libadwaita 1.10。元数据只声明 GNOME Shell 51。
 
-需要 GJS、GTK4、libadwaita、GdkPixbuf、Cairo、Pango/PangoCairo 的 GObject introspection 绑定，以及用于安装和打包的 `gnome-extensions`。当前 Fedora Workstation 通常已有这些组件。若缺少，可在 Fedora 安装：
+需要 GJS、GTK4、libadwaita、GdkPixbuf、Cairo、Pango/PangoCairo 的 GObject introspection 绑定，以及用于安装和打包的 `gnome-extensions`、gettext（`msgfmt`）、`glib-compile-schemas` 和 `zip`。维护翻译还需要 `xgettext`、`msgmerge` 和 `msginit`。若缺少，可在 Fedora 安装：
 
 ```bash
-sudo dnf install gjs gtk4 libadwaita gdk-pixbuf2 pango cairo-gobject gnome-shell
+sudo dnf install gjs gtk4 libadwaita gdk-pixbuf2 pango cairo-gobject gnome-shell gettext glib2 zip
 ```
 
 ## 安装
@@ -40,10 +40,12 @@ bash scripts/install.sh
 首次安装或更新后注销并重新登录，然后启用：
 
 ```bash
-gnome-extensions enable screenshot-mark@yesion
+gnome-extensions enable screenshot-mark@Yesionio.github.com
 ```
 
 也可以在 GNOME“扩展”应用中启用 **Screenshot Mark**。Wayland 下不能通过 Alt+F2 → r 重启 Shell，应注销重登。
+
+扩展 UUID 为 `screenshot-mark@Yesionio.github.com`，界面名称为 **Screenshot Mark**。从旧 UUID `screenshot-mark@yesion` 迁移时，请先禁用旧扩展，再安装并启用新版，避免重复注入通知按钮。已有工具设置会继续保留。
 
 安装脚本会检查编辑器依赖、打包、安装，不自动注销当前会话或修改其他扩展的启用状态。
 
@@ -53,10 +55,10 @@ gnome-extensions enable screenshot-mark@yesion
 bash scripts/pack.sh
 ```
 
-输出为 `dist/screenshot-mark@yesion.shell-extension.zip`，包含扩展入口、通知桥接模块、完整编辑器和 README。安装已有包：
+输出为 `dist/screenshot-mark@Yesionio.github.com.shell-extension.zip`，包含扩展入口、通知桥接模块、完整编辑器、编译后的翻译和 README。安装已有包：
 
 ```bash
-gnome-extensions install --force dist/screenshot-mark@yesion.shell-extension.zip
+gnome-extensions install --force dist/screenshot-mark@Yesionio.github.com.shell-extension.zip
 ```
 
 ## 使用
@@ -64,15 +66,18 @@ gnome-extensions install --force dist/screenshot-mark@yesion.shell-extension.zip
 1. 按 Print Screen 打开 GNOME 内置截图界面，选择区域、窗口或屏幕并完成截图。
 2. 在截图通知中点击“标注”。如果横幅已经收起，可在通知列表中查看尚未清除的通知。
 3. 点击上方悬浮工具区的图标选中工具，在右侧属性区直接调整设置，然后在图片上绘制；工具名称和快捷键可通过悬停提示查看。
-4. 点击底部保存图标覆盖当前文件，或另存为图标保留原图。首次另存为默认建议带 `-标注.png` 后缀的文件名。可拖动顶部标题行或工具行的空白处移动窗口，或使用桌面的 Super+拖动操作。
+4. 点击底部保存图标覆盖当前文件，或另存为图标保留原图。首次另存为默认建议带 `-annotated.png` 后缀的文件名（简体中文为 `-标注.png`）。可拖动顶部标题行或工具行的空白处移动窗口，或使用桌面的 Super+拖动操作。
 
 文字工具：点击图片即可就地输入，颜色、字号实时预览；按 Enter 或点击画布空白处确认，Esc 取消本次输入或修改。确认后拖动文字可调整位置，双击已有文字可重新编辑；选中文字后，右侧颜色和字号作用于当前文字。每次添加、移动或修改均可撤销和重做。缩放会保留正在输入的文字，切换工具、保存或关闭窗口前会先提交有效内容。
+
+各工具的颜色、线宽／笔刷大小、字号、马赛克块大小和箭头开关通过 GSettings 自动保存；关闭窗口或重新启动后，新窗口会恢复最后修改的值。修改设置立即记忆，即使放弃图片修改也会保留。多个已打开窗口各自保持当前设置，只写入用户实际调整的属性；同一属性以后一次调整为准。选中旧文字查看其颜色和字号不会改写全局默认值，在属性区主动调整时才保存。工具设置不写入图片，不影响已有笔画或撤销记录。
 
 靠近图片边缘时，文字会自动向内调整；整段文字放不进图片时显示提示，请缩小字号或减少文字后再确认，也可按 Esc 取消。空白新增不产生标注，已有文字改为空白时保留原内容。字号以原图像素计算，显示大小随画布缩放变化。
 
 编辑器也可以直接运行，便于编辑已有截图或开发调试：
 
 ```bash
+bash scripts/build.sh
 gjs -m editor/main.js '/绝对路径/截图.png'
 ```
 
@@ -87,19 +92,45 @@ gjs -m editor/main.js '/绝对路径/截图.png'
 | 直线（可带箭头） / 文字 | A 或 L / T |
 | 关闭窗口 | Ctrl+W |
 
+## 国际化
+
+源码以英文为基础文案和默认回退语言，使用 GNOME 标准 gettext，目前提供简体中文（`zh_CN`）。通知按钮、编辑器工具与属性、提示、无障碍标签、保存和错误对话框跟随系统语言；没有对应翻译时显示英文。系统提供的 GTK 对话框使用系统自身的翻译。
+
+安装和打包会自动编译并携带翻译和设置架构。从源码运行编辑器前，先执行 `bash scripts/build.sh`；生成的 `locale/` 和 `schemas/gschemas.compiled` 不纳入版本控制。临时指定编辑器语言（需要系统安装相应 locale）：
+
+```bash
+LANGUAGE=en LC_ALL=en_US.UTF-8 gjs -m editor/main.js '/path/to/image.png'
+LANGUAGE=zh_CN LC_ALL=zh_CN.UTF-8 gjs -m editor/main.js '/path/to/image.png'
+```
+
+修改英文文案后，更新模板和已有翻译，再编辑 `po/*.po` 中的 `msgstr` 并重新编译：
+
+```bash
+bash scripts/i18n.sh update
+bash scripts/i18n.sh compile
+```
+
+新增语言时使用 `msginit --input=po/screenshot-mark.pot --locale=语言代码 --output-file=po/语言代码.po`，然后填写翻译并编译。新增包含文案的源码文件时，将路径加入 `po/POTFILES`。保留 `%s` 等格式占位符和文件扩展名。
+
 ## 测试
 
 核心测试无需显示服务器：
 
 ```bash
 gjs -m tests/core.js
+bash scripts/build.sh
+gjs -m tests/settings.js
+LANGUAGE=en LC_ALL=en_US.UTF-8 gjs -m tests/i18n.js en
+LANGUAGE=zh_CN LC_ALL=zh_CN.UTF-8 gjs -m tests/i18n.js zh_CN
+LANGUAGE=fr LC_ALL=fr_FR.UTF-8 gjs -m tests/i18n.js en
 gjs -m tests/notifications.js
 ```
 
 在 GTK 图形会话运行界面测试和启动检查：
 
 ```bash
-gjs -m tests/ui.js
+LANGUAGE=en LC_ALL=en_US.UTF-8 gjs -m tests/ui.js
+LANGUAGE=zh_CN LC_ALL=zh_CN.UTF-8 gjs -m tests/ui.js
 gjs -m editor/main.js --smoke-test '/绝对路径/截图.png'
 ```
 
@@ -130,7 +161,7 @@ bash scripts/test-shell.sh
 查看扩展信息和用户日志：
 
 ```bash
-gnome-extensions info screenshot-mark@yesion
+gnome-extensions info screenshot-mark@Yesionio.github.com
 journalctl --user -b -o cat | grep -E 'Screenshot Mark|screenshot-mark|Gjs'
 ```
 
@@ -139,8 +170,8 @@ journalctl --user -b -o cat | grep -E 'Screenshot Mark|screenshot-mark|Gjs'
 卸载：
 
 ```bash
-gnome-extensions disable screenshot-mark@yesion
-gnome-extensions uninstall screenshot-mark@yesion
+gnome-extensions disable screenshot-mark@Yesionio.github.com
+gnome-extensions uninstall screenshot-mark@Yesionio.github.com
 ```
 
 已经打开的编辑器独立运行，可以保存后关闭。
@@ -153,6 +184,8 @@ gnome-extensions uninstall screenshot-mark@yesion
 - `editor/canvas.js` / `geometry.js`：画布交互、缩放和坐标处理。
 - `editor/document.js`：历史、修改状态与原子保存。
 - `editor/render.js`：Cairo/Pango 绘图、马赛克与 PNG 编码。
+- `i18n.js` / `po/` / `scripts/i18n.sh`：编辑器翻译加载、翻译模板和 gettext 维护流程。
+- `editor/settings.js` / `schemas/`：各工具默认设置的 GSettings 读写与取值范围。
 
 ## 许可证
 

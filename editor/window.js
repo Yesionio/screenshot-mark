@@ -6,14 +6,16 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import {AnnotationCanvas} from './canvas.js';
 import {textBounds} from './render.js';
+import {_, format} from '../i18n.js';
+import {ToolSettings} from './settings.js';
 
 const TOOLS = [
-    ['rect', '矩形', 'R', 'mark-rect-symbolic'],
-    ['ellipse', '椭圆', 'E', 'mark-ellipse-symbolic'],
-    ['pen', '画笔', 'P', 'mark-pen-symbolic'],
-    ['mosaic', '马赛克', 'M', 'mark-mosaic-symbolic'],
-    ['arrow', '直线', 'A', 'mark-arrow-symbolic'],
-    ['text', '文字', 'T', 'mark-text-symbolic'],
+    ['rect', _('Rectangle'), 'R', 'mark-rect-symbolic'],
+    ['ellipse', _('Ellipse'), 'E', 'mark-ellipse-symbolic'],
+    ['pen', _('Pen'), 'P', 'mark-pen-symbolic'],
+    ['mosaic', _('Mosaic'), 'M', 'mark-mosaic-symbolic'],
+    ['arrow', _('Line'), 'A', 'mark-arrow-symbolic'],
+    ['text', _('Text'), 'T', 'mark-text-symbolic'],
 ];
 
 export const EditorWindow = GObject.registerClass(
@@ -25,7 +27,7 @@ class EditorWindow extends Adw.ApplicationWindow {
             (geometry?.height || 800) * 0.85 / document.height);
         super._init({application, decorated: false,
             default_width: Math.max(1, Math.round(document.width * scale)),
-            default_height: Math.max(1, Math.round(document.height * scale)), title: '截图标注'});
+            default_height: Math.max(1, Math.round(document.height * scale)), title: _('Screenshot Mark')});
         // Adw.ApplicationWindow defaults to a 360×200 minimum request.
         this.set_size_request(1, 1);
         this.document = document;
@@ -41,9 +43,9 @@ class EditorWindow extends Adw.ApplicationWindow {
             textSelected: op => this._selectTextProperties(op),
             textFocus: () => this._textEntry?.grab_focus(),
         });
+        this._settingsStore = new ToolSettings();
         this._toolSettings = new Map(TOOLS.map(([type]) => [type, {
-            ...this.canvas.settings, type, width: type === 'mosaic' ? 24 : 4,
-            ...(type === 'arrow' ? {arrow: true} : {}),
+            ...this.canvas.settings, ...this._settingsStore.read(type),
         }]));
         const viewport = new Gtk.Overlay({hexpand: true, vexpand: true});
         this.set_content(viewport);
@@ -116,7 +118,7 @@ class EditorWindow extends Adw.ApplicationWindow {
         this._properties.add_css_class('mark-properties');
         for (const [type, label, key, icon] of TOOLS) {
             const button = new Gtk.Button({icon_name: icon,
-                tooltip_text: `${label}（${key}）`});
+                tooltip_text: format(_('%s (%s)'), label, key)});
             button.add_css_class('mark-control');
             button.update_property([Gtk.AccessibleProperty.LABEL], [label]);
             this._properties.add_named(this._propertiesPanel(type, label), type);
@@ -139,7 +141,7 @@ class EditorWindow extends Adw.ApplicationWindow {
         viewport.add_overlay(handle);
         viewport.set_measure_overlay(handle, false);
         this._toolbar = handle;
-        const closeButton = this._button('window-close-symbolic', 'win.close', '关闭（Ctrl+W）');
+        const closeButton = this._button('window-close-symbolic', 'win.close', _('Close (Ctrl+W)'));
         closeButton.halign = Gtk.Align.END;
         closeButton.valign = Gtk.Align.START;
         closeButton.margin_top = 6;
@@ -178,19 +180,19 @@ class EditorWindow extends Adw.ApplicationWindow {
         const footer = new Gtk.Box({spacing: 3, halign: Gtk.Align.CENTER,
             valign: Gtk.Align.END, margin_start: 12, margin_end: 12, margin_bottom: 2});
         footer.add_css_class('mark-footer');
-        footer.append(this._button('edit-undo-symbolic', 'win.undo', '撤销（Ctrl+Z）'));
-        footer.append(this._button('edit-redo-symbolic', 'win.redo', '重做（Ctrl+Shift+Z）'));
+        footer.append(this._button('edit-undo-symbolic', 'win.undo', _('Undo (Ctrl+Z)')));
+        footer.append(this._button('edit-redo-symbolic', 'win.redo', _('Redo (Ctrl+Shift+Z)')));
         footer.append(new Gtk.Separator({orientation: Gtk.Orientation.VERTICAL}));
-        footer.append(this._button('zoom-out-symbolic', 'win.zoom-out', '缩小'));
+        footer.append(this._button('zoom-out-symbolic', 'win.zoom-out', _('Zoom Out')));
         this._zoom = new Gtk.Label({width_chars: 5});
         footer.append(this._zoom);
-        footer.append(this._button('zoom-in-symbolic', 'win.zoom-in', '放大'));
-        footer.append(this._button('zoom-fit-best-symbolic', 'win.fit', '适应窗口'));
+        footer.append(this._button('zoom-in-symbolic', 'win.zoom-in', _('Zoom In')));
+        footer.append(this._button('zoom-fit-best-symbolic', 'win.fit', _('Fit to Window')));
         footer.append(new Gtk.Separator({orientation: Gtk.Orientation.VERTICAL}));
-        footer.append(this._button('document-save-symbolic', 'win.save', '保存（Ctrl+S）'));
-        footer.append(this._button('document-save-as-symbolic', 'win.save-as', '另存为（Ctrl+Shift+S）'));
+        footer.append(this._button('document-save-symbolic', 'win.save', _('Save (Ctrl+S)')));
+        footer.append(this._button('document-save-as-symbolic', 'win.save-as', _('Save As (Ctrl+Shift+S)')));
         footer.append(new Gtk.Separator({orientation: Gtk.Orientation.VERTICAL}));
-        footer.append(this._button('user-trash-symbolic', 'win.delete', '删除截图（移入回收站）'));
+        footer.append(this._button('user-trash-symbolic', 'win.delete', _('Delete Screenshot (Move to Trash)')));
         const footerScroll = new Gtk.ScrolledWindow({child: footer,
             hscrollbar_policy: Gtk.PolicyType.EXTERNAL, vscrollbar_policy: Gtk.PolicyType.NEVER,
             propagate_natural_width: true, halign: Gtk.Align.CENTER, valign: Gtk.Align.END});
@@ -294,17 +296,19 @@ class EditorWindow extends Adw.ApplicationWindow {
     _propertiesPanel(type, title) {
         const settings = this._toolSettings.get(type);
         const box = new Gtk.Box({spacing: 12, valign: Gtk.Align.CENTER});
-        box.update_property([Gtk.AccessibleProperty.LABEL], [`${title}属性`]);
+        box.update_property([Gtk.AccessibleProperty.LABEL], [format(_('%s Properties'), title)]);
         if (type !== 'mosaic') {
             const row = new Gtk.Box({spacing: 6, valign: Gtk.Align.CENTER});
-            row.append(new Gtk.Label({label: '颜色', xalign: 0}));
+            row.append(new Gtk.Label({label: _('Color'), xalign: 0}));
             const rgba = new Gdk.RGBA();
             rgba.parse(settings.color);
-            const color = new Gtk.ColorButton({rgba, use_alpha: false, title: `${title}颜色`});
+            const color = new Gtk.ColorButton({rgba, use_alpha: false, title: format(_('%s Color'), title)});
             color.connect('color-set', () => {
                 const c = color.get_rgba();
                 settings.color = '#' + [c.red, c.green, c.blue]
                     .map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+                if (!this._syncingTextProperties)
+                    this._settingsStore.write(type, 'color', settings.color);
                 if (type === 'text' && !this._syncingTextProperties)
                     this.canvas.updateTextStyle('color', settings.color);
             });
@@ -312,9 +316,9 @@ class EditorWindow extends Adw.ApplicationWindow {
             box.append(row);
         }
         const properties = type === 'mosaic' ?
-            [['笔刷大小', 'width', 1, 100], ['马赛克块', 'blockSize', 2, 128]] :
-            type === 'text' ? [['字号', 'fontSize', 6, 256]] :
-                [[type === 'pen' ? '笔刷大小' : '线宽', 'width', 1, 100]];
+            [[_('Brush Size'), 'width', 1, 100], [_('Mosaic Block'), 'blockSize', 2, 128]] :
+            type === 'text' ? [[_('Font Size'), 'fontSize', 6, 256]] :
+                [[type === 'pen' ? _('Brush Size') : _('Line Width'), 'width', 1, 100]];
         for (const [label, property, min, max] of properties) {
             const row = new Gtk.Box({spacing: 6, valign: Gtk.Align.CENTER});
             row.append(new Gtk.Label({label, xalign: 0}));
@@ -324,25 +328,30 @@ class EditorWindow extends Adw.ApplicationWindow {
             spin.width_chars = 3;
             spin.connect('value-changed', () => {
                 settings[property] = spin.get_value_as_int();
+                if (!this._syncingTextProperties)
+                    this._settingsStore.write(type, property, settings[property]);
                 if (type === 'text' && !this._syncingTextProperties)
                     this.canvas.updateTextStyle(property, settings[property]);
             });
             if (type === 'text')
-                spin.tooltip_text = '原图像素；显示大小随画布缩放变化';
+                spin.tooltip_text = _('Original image pixels; display size follows canvas zoom');
             row.append(spin);
             box.append(row);
         }
         if (type === 'arrow') {
             const row = new Gtk.Box({spacing: 6, valign: Gtk.Align.CENTER});
-            row.append(new Gtk.Label({label: '箭头'}));
+            row.append(new Gtk.Label({label: _('Arrow')}));
             const toggle = new Gtk.Switch({active: settings.arrow, valign: Gtk.Align.CENTER});
-            toggle.update_property([Gtk.AccessibleProperty.LABEL], ['箭头']);
-            toggle.connect('notify::active', () => { settings.arrow = toggle.active; });
+            toggle.update_property([Gtk.AccessibleProperty.LABEL], [_('Arrow')]);
+            toggle.connect('notify::active', () => {
+                settings.arrow = toggle.active;
+                this._settingsStore.write(type, 'arrow', settings.arrow);
+            });
             row.append(toggle);
             box.append(row);
         }
         if (type === 'rect' || type === 'ellipse')
-            box.tooltip_text = type === 'rect' ? '按住 Shift 绘制正方形' : '按住 Shift 绘制正圆';
+            box.tooltip_text = type === 'rect' ? _('Hold Shift to draw a square') : _('Hold Shift to draw a circle');
         return box;
     }
 
@@ -356,10 +365,10 @@ class EditorWindow extends Adw.ApplicationWindow {
 
     refresh() {
         const basename = GLib.path_get_basename(this.document.path);
-        this.title = `${this.document.dirty ? '● ' : ''}${basename} — 截图标注`;
+        this.title = `${this.document.dirty ? '● ' : ''}${format(_('%s — Screenshot Mark'), basename)}`;
         this._titleLabel.label = `${this.document.dirty ? '● ' : ''}${basename}`;
         this._titleLabel.tooltip_text = this.title;
-        this._footer.tooltip_text = `${this.document.width} × ${this.document.height} · ${this.document.dirty ? '未保存' : '已保存'}`;
+        this._footer.tooltip_text = `${this.document.width} × ${this.document.height} · ${this.document.dirty ? _('Unsaved') : _('Saved')}`;
         this._zoom.label = `${Math.round(this.canvas.scale * 100)}%`;
         this._actions.get('undo')?.set_enabled(this.document.canUndo || !!this.canvas.textSession);
         this._actions.get('redo')?.set_enabled(this.document.canRedo || !!this.canvas.textSession?.editing);
@@ -401,10 +410,10 @@ class EditorWindow extends Adw.ApplicationWindow {
 
     _createTextEditor() {
         this._textEntry = new Gtk.Entry({visible: false, width_chars: 1,
-            max_width_chars: 1, placeholder_text: '输入文字'});
+            max_width_chars: 1, placeholder_text: _('Enter text')});
         this._textEntry.add_css_class('mark-text-entry');
         this._textEntry.name = `mark-text-${GLib.uuid_string_random()}`;
-        this._textEntry.update_property([Gtk.AccessibleProperty.LABEL], ['标注文字']);
+        this._textEntry.update_property([Gtk.AccessibleProperty.LABEL], [_('Annotation Text')]);
         this._textHint = new Gtk.Label({visible: false, wrap: true, xalign: 0});
         this._textHint.add_css_class('mark-text-hint');
         this._textLayer.put(this._textEntry, 0, 0);
@@ -486,8 +495,8 @@ class EditorWindow extends Adw.ApplicationWindow {
             this._textCss.load_from_string(css);
             this._lastTextCss = css;
         }
-        this._textHint.label = session.overflow ? '文字超出图片，请缩小字号或减少文字' :
-            'Enter 确认 · Esc 取消；确认后拖动，双击编辑';
+        this._textHint.label = session.overflow ? _('Text exceeds the image; use a smaller font or less text') :
+            _('Enter to confirm · Esc to cancel; drag to move, double-click to edit');
         const hintWidth = Math.min(290, width);
         this._textHint.set_size_request(hintWidth, -1);
         const hintY = y + b.height * scale + 6;
@@ -500,10 +509,10 @@ class EditorWindow extends Adw.ApplicationWindow {
         }
     }
 
-    _error(error, heading = '保存失败', message = '无法保存图片。') {
+    _error(error, heading = _('Save Failed'), message = _('Could not save the image.')) {
         const dialog = new Adw.MessageDialog({transient_for: this, modal: true,
             heading, body: `${message}\n${error.message ?? error}`});
-        dialog.add_response('ok', '知道了');
+        dialog.add_response('ok', _('OK'));
         dialog.set_close_response('ok');
         dialog.connect('response', () => dialog.destroy());
         dialog.present();
@@ -513,7 +522,7 @@ class EditorWindow extends Adw.ApplicationWindow {
         try {
             Gio.File.new_for_path(this.document.path).trash(null);
         } catch (error) {
-            this._error(error, '删除失败', '无法将截图移入回收站。');
+            this._error(error, _('Delete Failed'), _('Could not move the screenshot to Trash.'));
             return;
         }
         this._allowClose = true;
@@ -534,9 +543,9 @@ class EditorWindow extends Adw.ApplicationWindow {
             this._write(this.document.path, false, done);
             return;
         }
-        const chooser = new Gtk.FileChooserNative({title: '另存为 PNG',
+        const chooser = new Gtk.FileChooserNative({title: _('Save As PNG'),
             transient_for: this, modal: true, action: Gtk.FileChooserAction.SAVE,
-            accept_label: '保存', cancel_label: '取消'});
+            accept_label: _('Save'), cancel_label: _('Cancel')});
         this._chooser = chooser;
         const source = Gio.File.new_for_path(this.document.path);
         try {
@@ -544,10 +553,11 @@ class EditorWindow extends Adw.ApplicationWindow {
         } catch (error) {
             console.warn(error.message);
         }
-        chooser.set_current_name(GLib.path_get_basename(this.document.path)
-            .replace(/\.png$/i, '') + '-标注.png');
+        // Translators: %s is the original filename without its .png extension.
+        chooser.set_current_name(format(_('%s-annotated.png'), GLib.path_get_basename(this.document.path)
+            .replace(/\.png$/i, '')));
         const filter = new Gtk.FileFilter();
-        filter.set_name('PNG 图片');
+        filter.set_name(_('PNG Images'));
         filter.add_mime_type('image/png');
         filter.add_pattern('*.png');
         chooser.add_filter(filter);
@@ -563,9 +573,9 @@ class EditorWindow extends Adw.ApplicationWindow {
             // Appending the extension can select a different existing file than the chooser checked.
             if (target !== path && Gio.File.new_for_path(target).query_exists(null)) {
                 const dialog = new Adw.MessageDialog({transient_for: this, modal: true,
-                    heading: '替换已有图片？', body: `“${GLib.path_get_basename(target)}”已存在。`});
-                dialog.add_response('cancel', '取消');
-                dialog.add_response('replace', '替换');
+                    heading: _('Replace Existing Image?'), body: format(_('“%s” already exists.'), GLib.path_get_basename(target))});
+                dialog.add_response('cancel', _('Cancel'));
+                dialog.add_response('replace', _('Replace'));
                 dialog.set_close_response('cancel');
                 dialog.set_response_appearance('replace', Adw.ResponseAppearance.DESTRUCTIVE);
                 dialog.connect('response', (_dialog, answer) => {
@@ -595,9 +605,10 @@ class EditorWindow extends Adw.ApplicationWindow {
                 return;
             }
             const dialog = new Adw.MessageDialog({transient_for: this, modal: true,
-                heading: '原文件已被其他程序修改', body: '继续保存将覆盖磁盘上的更改。也可以取消后选择“另存为”。'});
-            dialog.add_response('cancel', '取消');
-            dialog.add_response('overwrite', '仍然覆盖');
+                heading: _('The Original File Was Modified by Another Application'),
+                body: _('Saving will overwrite the changes on disk. You can also cancel and choose “Save As”.')});
+            dialog.add_response('cancel', _('Cancel'));
+            dialog.add_response('overwrite', _('Overwrite Anyway'));
             dialog.set_close_response('cancel');
             dialog.set_response_appearance('overwrite', Adw.ResponseAppearance.DESTRUCTIVE);
             dialog.connect('response', (_dialog, response) => {
@@ -622,11 +633,11 @@ class EditorWindow extends Adw.ApplicationWindow {
             return true;
         this.canvas.cancelDraft();
         const dialog = new Adw.MessageDialog({transient_for: this, modal: true,
-            heading: '保存对图片的修改？', body: '关闭后，未保存的标注将丢失。'});
+            heading: _('Save Changes to the Image?'), body: _('Unsaved annotations will be lost when you close the window.')});
         this._closeDialog = dialog;
-        dialog.add_response('cancel', '取消');
-        dialog.add_response('discard', '放弃修改');
-        dialog.add_response('save', '保存');
+        dialog.add_response('cancel', _('Cancel'));
+        dialog.add_response('discard', _('Discard Changes'));
+        dialog.add_response('save', _('Save'));
         dialog.set_response_appearance('discard', Adw.ResponseAppearance.DESTRUCTIVE);
         dialog.set_response_appearance('save', Adw.ResponseAppearance.SUGGESTED);
         dialog.set_default_response('save');

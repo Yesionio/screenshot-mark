@@ -2,9 +2,10 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GdkPixbuf from 'gi://GdkPixbuf';
 import {renderDocument, pngBytes} from './render.js';
+import {_} from '../i18n.js';
 
 function externalChange() {
-    const error = new Error('图片已被其他程序修改或删除。请选择另存为，或确认覆盖外部修改。');
+    const error = new Error(_('The image was modified or deleted by another application. Save as a new file or confirm overwriting the external changes.'));
     error.code = 'EXTERNAL_CHANGE';
     return error;
 }
@@ -15,7 +16,7 @@ export class AnnotationDocument {
         // Read bytes and their etag in one operation so the loaded image and token agree.
         const [ok, bytes, etag] = Gio.File.new_for_path(this.path).load_contents(null);
         if (!ok)
-            throw new Error('无法读取图片');
+            throw new Error(_('Could not read the image'));
         const stream = Gio.MemoryInputStream.new_from_bytes(new GLib.Bytes(bytes));
         try {
             this.basePixbuf = GdkPixbuf.Pixbuf.new_from_stream(stream, null);
@@ -42,7 +43,7 @@ export class AnnotationDocument {
 
     replace(index, op) {
         if (!this.operations[index])
-            throw new Error('标注不存在');
+            throw new Error(_('Annotation does not exist'));
         if (JSON.stringify(this.operations[index]) === JSON.stringify(op))
             return;
         this._record(index, this.operations[index], op);
@@ -108,7 +109,7 @@ export class AnnotationDocument {
             throw error;
         }
         if (!result[0])
-            throw new Error('保存失败');
+            throw new Error(_('Save failed'));
         this.path = destination;
         this._etag = result[1];
         this._savedState = JSON.stringify(this.operations);

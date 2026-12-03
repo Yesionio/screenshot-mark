@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="io.github.screenshot_mark.Editor" path="/io/github/screenshot_mark/editor/">
+    <key name="rect-color" type="s"><default>'#ff3b30'</default><summary>Rectangle color</summary></key>
+    <key name="rect-width" type="i"><range min="1" max="100"/><default>4</default><summary>Rectangle line width</summary></key>
+    <key name="ellipse-color" type="s"><default>'#ff3b30'</default><summary>Ellipse color</summary></key>
+    <key name="ellipse-width" type="i"><range min="1" max="100"/><default>4</default><summary>Ellipse line width</summary></key>
+    <key name="pen-color" type="s"><default>'#ff3b30'</default><summary>Pen color</summary></key>
+    <key name="pen-width" type="i"><range min="1" max="100"/><default>4</default><summary>Pen brush size</summary></key>
+    <key name="mosaic-width" type="i"><range min="1" max="100"/><default>24</default><summary>Mosaic brush size</summary></key>
+    <key name="mosaic-block-size" type="i"><range min="2" max="128"/><default>16</default><summary>Mosaic block size</summary></key>
+    <key name="arrow-color" type="s"><default>'#ff3b30'</default><summary>Line color</summary></key>
+    <key name="arrow-width" type="i"><range min="1" max="100"/><default>4</default><summary>Line width</summary></key>
+    <key name="arrow-heads" type="b"><default>true</default><summary>Draw arrowheads</summary></key>
+    <key name="text-color" type="s"><default>'#ff3b30'</default><summary>Text color</summary></key>
+    <key name="text-font-size" type="i"><range min="6" max="256"/><default>28</default><summary>Text font size</summary></key>
+  </schema>
+</schemalist>

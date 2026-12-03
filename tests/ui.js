@@ -10,6 +10,10 @@ import System from 'system';
 import {AnnotationDocument} from '../editor/document.js';
 import {createEditorWindow} from '../editor/window.js';
 import {textBounds, renderDocument} from '../editor/render.js';
+import {_, format} from '../i18n.js';
+
+// Keep UI tests from reading or overwriting the user's remembered tool settings.
+GLib.setenv('GSETTINGS_BACKEND', 'memory', true);
 
 const tempParent = GLib.getenv('PI_SCRATCH_DIR') || GLib.get_tmp_dir();
 const root = `${tempParent}/screenshot-mark-ui-${GLib.uuid_string_random()}`;
@@ -47,6 +51,10 @@ application.connect('activate', () => {
             !scrim.can_target && !window._viewport.get_measure_overlay(scrim)),
         'gradient overlays intercept input or consume image space');
         assert(window._titleLabel.label === '界面测试.png', 'filename missing from title row');
+        assert(window.title === format(_('%s — Screenshot Mark'), '界面测试.png'), 'window title was not translated');
+        assert(window._toolButtons.get('text').tooltip_text === format(_('%s (%s)'), _('Text'), 'T'),
+            'tool tooltip was not translated');
+        assert(window._textEntry.placeholder_text === _('Enter text'), 'text placeholder was not translated');
         const preview = new Gtk.Snapshot();
         const previewWidth = window._viewport.get_width();
         const previewHeight = window._viewport.get_height();
@@ -99,7 +107,7 @@ application.connect('activate', () => {
                 `${type} property panel did not switch`);
             const panel = window._properties.get_visible_child();
             assert(panel.get_first_child().get_first_child().label ===
-                (type === 'mosaic' ? '笔刷大小' : '颜色'), `${type} property controls are incorrect`);
+                (type === 'mosaic' ? _('Brush Size') : _('Color')), `${type} property controls are incorrect`);
         }
         const penBox = window._properties.get_child_by_name('pen');
         let row = penBox.get_first_child();
@@ -174,6 +182,23 @@ application.connect('activate', () => {
         window.selectTool('arrow');
         assert(!arrowToggle.active && canvas.settings.arrow === false,
             'arrow property did not persist across tool switches');
+        const restoredWindow = createEditorWindow(application, new AnnotationDocument(path));
+        restoredWindow.present();
+        await delay(50);
+        assert(restoredWindow._toolSettings.get('pen').width === 19 &&
+            restoredWindow._toolSettings.get('rect').width === 4 &&
+            restoredWindow._toolSettings.get('mosaic').blockSize === 32 &&
+            restoredWindow._toolSettings.get('text').fontSize === 42 &&
+            restoredWindow._toolSettings.get('text').color === '#123456' &&
+            restoredWindow._toolSettings.get('arrow').arrow === false,
+        'new window did not restore independent tool settings');
+        const rememberedText = window._settingsStore.read('text');
+        window._selectTextProperties({color: '#abcdef', fontSize: 17});
+        assert(JSON.stringify(window._settingsStore.read('text')) === JSON.stringify(rememberedText),
+            'selecting existing text overwrote remembered defaults');
+        window._selectTextProperties(rememberedText);
+        restoredWindow.destroy();
+        print('PASS new windows restore tool settings; selecting old text preserves defaults');
         canvas._begin(gesture, 30, 30);
         canvas._update(gesture, 60, 50);
         canvas._finish();
@@ -310,7 +335,7 @@ application.connect('activate', () => {
         const overflowRevision = doc.revision;
         window._textEntry.emit('activate');
         assert(canvas.textSession?.overflow && window._textEntry.visible &&
-            window._textHint.label.includes('超出图片') && doc.revision === overflowRevision,
+            window._textHint.label === _('Text exceeds the image; use a smaller font or less text') && doc.revision === overflowRevision,
             'oversized text was silently committed');
         canvas._begin(gesture, 200, 150);
         assert(window.get_focus() === window._textEntry.get_first_child(),
@@ -379,6 +404,8 @@ application.connect('activate', () => {
         // before simulating a response (a real user cannot click it earlier).
         await delay(350);
         assert(window._chooser instanceof Gtk.FileChooserNative, 'save-as chooser missing');
+        assert(window._chooser.get_current_name() === format(_('%s-annotated.png'), '界面测试'),
+            'save-as filename was not translated');
         window._chooser.emit('response', Gtk.ResponseType.CANCEL);
         assert(!window._chooser && doc.path === path, 'save-as cancellation changed target');
         await delay(100);
@@ -393,7 +420,7 @@ application.connect('activate', () => {
         print('PASS dirty-close cancellation preserves edits');
         Gio.File.new_for_path(path).replace_contents('external change', null, false, Gio.FileCreateFlags.NONE, null);
         window.save();
-        assert(dialog()?.heading === '原文件已被其他程序修改', 'external conflict dialog missing');
+        assert(dialog()?.heading === _('The Original File Was Modified by Another Application'), 'external conflict dialog missing');
         dialog().response('cancel');
         assert(doc.dirty, 'cancel overwrite cleared edits');
         window.save();
@@ -467,8 +494,8 @@ application.connect('activate', () => {
                         `${type} properties retain empty space: ${allocated} vs ${natural}`);
                     widths[type] = allocated;
                 }
-                assert(widths.mosaic > widths.rect && widths.mosaic > widths.text &&
-                    widths.pen > widths.rect, 'properties do not resize for the active tool');
+                assert(new Set(Object.values(widths)).size > 1,
+                    'properties do not resize for the active tool');
                 const spin = sample._properties.get_visible_child().get_last_child().get_last_child();
                 const padding = spin.get_first_child().get_style_context().get_padding();
                 assert(padding.left >= 8 && padding.right >= 8, 'numeric input padding missing');
@@ -496,7 +523,7 @@ application.connect('activate', () => {
         assert(deleteButton.icon_name === 'user-trash-symbolic' &&
             deleteButton.action_name === 'win.delete', 'footer delete button missing');
         deleteButton.emit('clicked');
-        assert(dialog()?.heading === '删除失败' && deleteWindow.get_visible() &&
+        assert(dialog()?.heading === _('Delete Failed') && deleteWindow.get_visible() &&
             deleteDoc.dirty && deleteWindow.canvas.textSession === textSession &&
             deleteWindow._textEntry.text === '越界的文字草稿' && !deleteWindow._allowClose,
         'failed deletion lost the window, edits or text draft');

@@ -2,7 +2,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
-import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {Extension, InjectionManager, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import {NotificationBridge} from './notificationBridge.js';
@@ -66,7 +66,7 @@ export default class ScreenshotMark extends Extension {
         const path = file?.get_path();
         if (!path || this._actions.has(notification))
             return;
-        const action = notification.addAction('标注', () => {
+        const action = notification.addAction(_('Annotate'), () => {
             try {
                 const launcher = new Gio.SubprocessLauncher({flags: Gio.SubprocessFlags.NONE});
                 launcher.setenv('GJS_DEBUG_OUTPUT', 'stderr', true);
@@ -90,7 +90,7 @@ export default class ScreenshotMark extends Extension {
                 Main.panel.closeCalendar();
             } catch (error) {
                 console.error(`[Screenshot Mark] ${error.message}`);
-                Main.notifyError('无法打开截图标注', error.message);
+                Main.notifyError(_('Could Not Open Screenshot Mark'), error.message);
             }
         });
         const destroyId = notification.connect('destroy', () => {

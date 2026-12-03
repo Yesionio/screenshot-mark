@@ -1,2 +1,4 @@
 dist/
 .pi/
+locale/
+schemas/gschemas.compiled

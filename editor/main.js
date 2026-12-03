@@ -6,11 +6,12 @@ import GLib from 'gi://GLib';
 import System from 'system';
 import {AnnotationDocument} from './document.js';
 import {createEditorWindow} from './window.js';
+import {_, format} from '../i18n.js';
 
 GLib.set_prgname('screenshot-mark-editor');
-GLib.set_application_name('截图标注');
+GLib.set_application_name(_('Screenshot Mark'));
 
-const usage = '用法：gjs -m editor/main.js [--smoke-test] 图片.png';
+const usage = _('Usage: gjs -m editor/main.js [--smoke-test] IMAGE.png');
 const files = [];
 let smokeTest = false;
 let literal = false;
@@ -24,13 +25,13 @@ for (const argument of ARGV) {
         print(usage);
         System.exit(0);
     } else if (!literal && argument.startsWith('-')) {
-        argumentError = `无法识别的选项：${argument}`;
+        argumentError = format(_('Unrecognized option: %s'), argument);
     } else {
         files.push(argument);
     }
 }
 if (files.length !== 1)
-    argumentError = `请选择一张 PNG 图片。\n${usage}`;
+    argumentError = `${_('Please select one PNG image.')}\n${usage}`;
 
 const application = new Adw.Application({
     application_id: 'io.github.screenshot_mark.Editor',
@@ -49,7 +50,7 @@ application.connect('activate', () => {
             throw new Error(argumentError);
         const path = Gio.File.new_for_commandline_arg(files[0]).get_path();
         if (!path)
-            throw new Error('请选择本地 PNG 图片。');
+            throw new Error(_('Please select a local PNG image.'));
         const document = new AnnotationDocument(path);
         const window = createEditorWindow(application, document);
         window.present();
@@ -71,13 +72,13 @@ application.connect('activate', () => {
     } catch (error) {
         exitStatus = 1;
         console.error(error.stack ?? error.message ?? String(error));
-        const window = new Adw.ApplicationWindow({application, title: '无法打开图片',
+        const window = new Adw.ApplicationWindow({application, title: _('Could Not Open Image'),
             default_width: 440, default_height: 180});
-        window.set_content(new Gtk.Label({label: '截图标注', margin_top: 24,
+        window.set_content(new Gtk.Label({label: _('Screenshot Mark'), margin_top: 24,
             margin_bottom: 24, margin_start: 24, margin_end: 24}));
         const dialog = new Adw.MessageDialog({transient_for: window, modal: true,
-            heading: '无法打开图片', body: error.message ?? String(error)});
-        dialog.add_response('close', '关闭');
+            heading: _('Could Not Open Image'), body: error.message ?? String(error)});
+        dialog.add_response('close', _('Close'));
         dialog.set_close_response('close');
         dialog.connect('response', () => {
             dialog.destroy();
@@ -97,4 +98,5 @@ application.connect('activate', () => {
     }
 });
 const status = application.run([]);
+Gio.Settings.sync();
 System.exit(exitStatus || status);

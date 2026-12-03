@@ -1,3 +1,4 @@
+import {_, format} from '../i18n.js';
 import Cairo from 'cairo';
 import Gdk from 'gi://Gdk?version=4.0';
 import GdkPixbuf from 'gi://GdkPixbuf';
@@ -166,7 +167,7 @@ function drawOperation(cr, surface, op, width, height) {
     }
     default:
         cr.restore();
-        throw new Error(`未知标注工具：${op.type}`);
+        throw new Error(format(_('Unknown annotation tool: %s'), op.type));
     }
     cr.restore();
 }
@@ -191,6 +192,6 @@ export function pngBytes(surface, width, height) {
     const pixbuf = Gdk.pixbuf_get_from_surface(surface, 0, 0, width, height);
     const [ok, buffer] = pixbuf.save_to_bufferv('png', [], []);
     if (!ok)
-        throw new Error('无法编码 PNG 图片');
+        throw new Error(_('Could not encode the PNG image'));
     return buffer;
 }
