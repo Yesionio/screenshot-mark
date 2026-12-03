@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="io.github.screenshot_mark.Editor" path="/io/github/screenshot_mark/editor/">
+  <schema id="org.gnome.shell.extensions.screenshot-mark.editor" path="/org/gnome/shell/extensions/screenshot-mark/editor/">
     <key name="rect-color" type="s"><default>'#ff3b30'</default><summary>Rectangle color</summary></key>
     <key name="rect-width" type="i"><range min="1" max="100"/><default>4</default><summary>Rectangle line width</summary></key>
     <key name="ellipse-color" type="s"><default>'#ff3b30'</default><summary>Ellipse color</summary></key>
@@ -14,5 +14,6 @@
     <key name="arrow-heads" type="b"><default>true</default><summary>Draw arrowheads</summary></key>
     <key name="text-color" type="s"><default>'#ff3b30'</default><summary>Text color</summary></key>
     <key name="text-font-size" type="i"><range min="6" max="256"/><default>28</default><summary>Text font size</summary></key>
+    <key name="legacy-settings-migrated" type="b"><default>false</default><summary>Legacy tool settings have been migrated</summary></key>
   </schema>
 </schemalist>

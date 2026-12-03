@@ -72,6 +72,10 @@ gnome-extensions install --force dist/screenshot-mark@Yesionio.github.com.shell-
 
 各工具的颜色、线宽／笔刷大小、字号、马赛克块大小和箭头开关通过 GSettings 自动保存；关闭窗口或重新启动后，新窗口会恢复最后修改的值。修改设置立即记忆，即使放弃图片修改也会保留。多个已打开窗口各自保持当前设置，只写入用户实际调整的属性；同一属性以后一次调整为准。选中旧文字查看其颜色和字号不会改写全局默认值，在属性区主动调整时才保存。工具设置不写入图片，不影响已有笔画或撤销记录。
 
+工具设置的 schema 为 `org.gnome.shell.extensions.screenshot-mark.editor`，路径为 `/org/gnome/shell/extensions/screenshot-mark/editor/`。
+首次启动会迁移旧路径 `/io/github/screenshot_mark/editor/` 下的有效设置，已有新设置优先，旧数据不删除；迁移完成后不会再次导入。
+标准 GNOME dconf 后端的迁移需要系统提供 `dconf` 命令。命令缺失或迁移失败时，编辑器仍可使用新设置，并在下次启动重试。
+
 靠近图片边缘时，文字会自动向内调整；整段文字放不进图片时显示提示，请缩小字号或减少文字后再确认，也可按 Esc 取消。空白新增不产生标注，已有文字改为空白时保留原内容。字号以原图像素计算，显示大小随画布缩放变化。
 
 编辑器也可以直接运行，便于编辑已有截图或开发调试：

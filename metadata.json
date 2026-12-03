@@ -3,6 +3,7 @@
   "name": "Screenshot Mark",
   "description": "Add an Annotate button to GNOME screenshot notifications and edit screenshots with a GJS/GTK4 editor.",
   "gettext-domain": "screenshot-mark",
+  "settings-schema": "org.gnome.shell.extensions.screenshot-mark.editor",
   "shell-version": ["51"],
   "url": "https://github.com/Yesionio/screenshot-mark"
 }

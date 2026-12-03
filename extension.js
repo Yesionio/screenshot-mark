@@ -51,14 +51,14 @@ export default class ScreenshotMark extends Extension {
         }
         this._bridge?.flush();
         this._bridge = null;
-        this._injections?.clear();
+        this._injections.clear();
         this._injections = null;
-        for (const [notification, {action, destroyId}] of this._actions ?? []) {
+        for (const [notification, {action, destroyId}] of this._actions) {
             notification.disconnect(destroyId);
             if (notification.actions.includes(action))
                 notification.removeAction(action);
         }
-        this._actions?.clear();
+        this._actions.clear();
         this._actions = null;
     }
 

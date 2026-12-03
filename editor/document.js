@@ -80,15 +80,16 @@ export class AnnotationDocument {
         const file = Gio.File.new_for_path(destination);
         const sameFile = destination === this.path;
         if (sameFile && !overwriteChanged) {
+            let info;
             try {
-                const info = file.query_info('etag::value', Gio.FileQueryInfoFlags.NONE, null);
-                if (info.get_attribute_string('etag::value') !== this._etag)
-                    throw externalChange();
+                info = file.query_info('etag::value', Gio.FileQueryInfoFlags.NONE, null);
             } catch (error) {
-                if (error.code === 'EXTERNAL_CHANGE' || error.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND))
+                if (error.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND))
                     throw externalChange();
                 throw error;
             }
+            if (info.get_attribute_string('etag::value') !== this._etag)
+                throw externalChange();
         }
         const surface = renderDocument(this);
         let bytes;
@@ -104,7 +105,7 @@ export class AnnotationDocument {
             result = file.replace_contents(bytes, sameFile && !overwriteChanged ? this._etag : null,
                 false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
         } catch (error) {
-            if (error.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.WRONG_ETAG))
+            if (error.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.WRONG_ETAG))
                 throw externalChange();
             throw error;
         }

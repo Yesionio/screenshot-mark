@@ -17,15 +17,23 @@ if (ARGV.length === 0) {
     // Each stage is a new process; no test touches the user's dconf database.
     const root = `${GLib.getenv('PI_SCRATCH_DIR') || GLib.get_tmp_dir()}/settings-${GLib.uuid_string_random()}`;
     GLib.mkdir_with_parents(root, 0o700);
-    for (const stage of ['defaults', 'write', 'read', 'validate']) {
+    for (const stage of ['defaults', 'write', 'read', 'validate', 'migrate', 'migration-once']) {
         const launcher = new Gio.SubprocessLauncher({flags: Gio.SubprocessFlags.NONE});
         launcher.setenv('GSETTINGS_BACKEND', 'keyfile', true);
-        launcher.setenv('XDG_CONFIG_HOME', root, true);
+        launcher.setenv('XDG_CONFIG_HOME', stage.startsWith('migra') ? `${root}/migration` : root, true);
         const child = launcher.spawnv(['gjs', '-m', Gio.File.new_for_uri(import.meta.url).get_path(), stage]);
         child.wait_check(null);
     }
     print('PASS tool settings survive process restarts with isolated storage');
 } else {
+    if (ARGV[0] === 'migrate') {
+        const directory = `${GLib.get_user_config_dir()}/glib-2.0/settings`;
+        GLib.mkdir_with_parents(directory, 0o700);
+        GLib.file_set_contents(`${directory}/keyfile`,
+            "[io/github/screenshot_mark/editor]\npen-width=37\npen-color='#778899'\narrow-heads=false\n" +
+            "rect-color='invalid'\ntext-font-size=999\nellipse-width='wrong-type'\n" +
+            "[org/gnome/shell/extensions/screenshot-mark/editor]\npen-color='#abcdef'\n");
+    }
     const store = new ToolSettings();
     if (ARGV[0] === 'defaults') {
         assert(store.read('rect').width === 4 && store.read('pen').width === 4, 'default widths changed');
@@ -62,6 +70,20 @@ if (ARGV.length === 0) {
         for (const [key, value] of [['rect-width', 0], ['mosaic-block-size', 129], ['text-font-size', 257]])
             assert(!store.settings.settings_schema.get_key(key).range_check(new GLib.Variant('i', value)),
                 `${key} does not enforce its range`);
+    } else if (ARGV[0] === 'migrate') {
+        assert(store.read('pen').width === 37, 'legacy width was not migrated');
+        assert(store.read('pen').color === '#abcdef', 'migration overwrote a new setting');
+        assert(store.read('arrow').arrow === false, 'legacy boolean was not migrated');
+        assert(store.read('rect').color === '#ff3b30', 'invalid legacy color was migrated');
+        assert(store.read('text').fontSize === 28, 'out-of-range legacy size was migrated');
+        assert(store.read('ellipse').width === 4, 'wrong-type legacy value was migrated');
+        assert(store.settings.get_boolean('legacy-settings-migrated'), 'migration marker was not set');
+        store.settings.reset('pen-width');
+        Gio.Settings.sync();
+    } else if (ARGV[0] === 'migration-once') {
+        assert(store.read('pen').width === 4, 'legacy value was imported again after reset');
+        assert(store.read('pen').color === '#abcdef', 'new value did not persist after migration');
+        assert(store.read('arrow').arrow === false, 'migrated value did not persist');
     }
     print(`PASS tool settings ${ARGV[0]}`);
 }

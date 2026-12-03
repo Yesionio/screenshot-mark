@@ -50,6 +50,24 @@ class EditorWindow extends Adw.ApplicationWindow {
         const viewport = new Gtk.Overlay({hexpand: true, vexpand: true});
         this.set_content(viewport);
         this._viewport = viewport;
+        this._installStyles();
+        this._createToolbar(viewport);
+        this._createCanvas(viewport);
+        this._createFooter(viewport);
+        this._createActions();
+        this._connectInput();
+        this.connect('close-request', () => this._requestClose());
+        this.connect('unrealize', () => {
+            if (this._fitSource) {
+                GLib.source_remove(this._fitSource);
+                this._fitSource = 0;
+            }
+            Gtk.StyleContext.remove_provider_for_display(this.get_display(), this._cssProvider);
+        });
+        this.refresh();
+    }
+
+    _installStyles() {
         this.add_css_class('screenshot-mark');
         const css = new Gtk.CssProvider();
         css.load_from_string(`
@@ -88,6 +106,9 @@ class EditorWindow extends Adw.ApplicationWindow {
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
         this._cssProvider = css;
 
+    }
+
+    _createToolbar(viewport) {
         this._scrims = [];
         for (const [style, alignment] of [['mark-scrim-top', Gtk.Align.START],
             ['mark-scrim-bottom', Gtk.Align.END]]) {
@@ -153,6 +174,9 @@ class EditorWindow extends Adw.ApplicationWindow {
         this._closeButton = closeButton;
         this.selectTool('rect');
 
+    }
+
+    _createCanvas(viewport) {
         const canvasOverlay = new Gtk.Overlay({child: this.canvas,
             halign: Gtk.Align.CENTER, valign: Gtk.Align.CENTER});
         this._textLayer = new Gtk.Fixed({can_target: false});
@@ -177,6 +201,9 @@ class EditorWindow extends Adw.ApplicationWindow {
                 });
             }
         });
+    }
+
+    _createFooter(viewport) {
         const footer = new Gtk.Box({spacing: 3, halign: Gtk.Align.CENTER,
             valign: Gtk.Align.END, margin_start: 12, margin_end: 12, margin_bottom: 2});
         footer.add_css_class('mark-footer');
@@ -199,6 +226,9 @@ class EditorWindow extends Adw.ApplicationWindow {
         viewport.add_overlay(footerScroll);
         viewport.set_measure_overlay(footerScroll, false);
         this._footer = footer;
+    }
+
+    _createActions() {
         this._action('undo', () => {
             if (this.canvas.textSession?.editing) {
                 this._textEntry.get_first_child().activate_action('text.undo', null);
@@ -231,6 +261,9 @@ class EditorWindow extends Adw.ApplicationWindow {
         this._action('actual-size', () => this.setZoom(1), ['<Primary>0']);
         this._action('fit', () => this.fit(), ['<Primary>9']);
         this._action('close', () => this.close(), ['<Primary>w', '<Primary>q']);
+    }
+
+    _connectInput() {
         const keys = new Gtk.EventControllerKey();
         keys.connect('key-pressed', (_controller, key, _code, state) => {
             if (state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK |
@@ -263,15 +296,6 @@ class EditorWindow extends Adw.ApplicationWindow {
         });
         scroll.set_propagation_phase(Gtk.PropagationPhase.CAPTURE);
         this.scroller.add_controller(scroll);
-        this.connect('close-request', () => this._requestClose());
-        this.connect('unrealize', () => {
-            if (this._fitSource) {
-                GLib.source_remove(this._fitSource);
-                this._fitSource = 0;
-            }
-            Gtk.StyleContext.remove_provider_for_display(this.get_display(), this._cssProvider);
-        });
-        this.refresh();
     }
 
     _button(icon, action, tooltip) {
